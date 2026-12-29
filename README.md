@@ -20,13 +20,13 @@ npm start
 ```
 
 Then open `http://localhost:3000/admin` to sign in. The admin page lets you add,
-edit, and delete projects and certificates, including their titles, type,
-image links/uploads, project links, and file attachments. The public page shows
-projects and certificates in separate sections. Attachments up to 25 MB are
-served as downloads, not opened by the site; executable file types are blocked.
-Changes are saved to `data/projects.json`; uploaded images go to `images/` and
-attachments to `uploads/`.
+edit, and delete project titles, image links/uploads, project links, and file
+attachments. Attachments up to 25 MB are served as downloads, not opened by the
+site; executable file types are blocked. Changes are saved to
+`data/projects.json`; uploaded images go to `images/` and attachments to
+`uploads/`.
 
 The public portfolio is read-only. Admin changes require the password and a
 same-origin session. For an internet-facing deployment, use HTTPS and configure
 `PORTFOLIO_ADMIN_PASSWORD` as a private environment secret (never commit it).
+# my-portfolio
