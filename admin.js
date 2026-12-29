@@ -81,6 +81,32 @@ function createTypeField(project) {
   return { wrapper, select };
 }
 
+async function uploadToVercelBlob(file, kind) {
+  if (typeof window.portfolioBlobUpload !== "function") {
+    throw new Error("ตัวอัปโหลด Vercel ยังไม่พร้อม กรุณา build โปรเจกต์ใหม่");
+  }
+
+  const imageExtensions = new Map([
+    ["image/avif", "avif"],
+    ["image/gif", "gif"],
+    ["image/jpeg", "jpg"],
+    ["image/png", "png"],
+    ["image/webp", "webp"],
+  ]);
+  const id = crypto.randomUUID().replaceAll("-", "");
+  const extension = kind === "image" ? imageExtensions.get(file.type) : "";
+  if (kind === "image" && !extension) {
+    throw new Error("รองรับไฟล์ JPG, PNG, WebP, GIF และ AVIF เท่านั้น");
+  }
+  const pathname = kind === "image" ? `images/${id}.${extension}` : `uploads/${id}`;
+  return window.portfolioBlobUpload(pathname, file, {
+    access: "private",
+    handleUploadUrl: "/api/admin/blob-upload",
+    clientPayload: JSON.stringify({ kind, name: file.name }),
+    multipart: true,
+  });
+}
+
 function renderProject(project, index) {
   const form = document.createElement("form");
   form.className = "project-editor";
@@ -192,26 +218,40 @@ function renderProject(project, index) {
       let attachment = clearAttachment ? null : project.file || null;
       const selectedAttachment = attachmentInput.files[0];
       if (selectedAttachment) {
-        const uploadedFile = await api("/api/admin/files", {
-          method: "POST",
-          headers: {
-            "Content-Type": selectedAttachment.type || "application/octet-stream",
-            "X-File-Name": encodeURIComponent(selectedAttachment.name),
-          },
-          body: selectedAttachment,
-        });
-        attachment = uploadedFile.file;
+        if (window.PORTFOLIO_USE_BLOB) {
+          const uploadedFile = await uploadToVercelBlob(selectedAttachment, "file");
+          const id = uploadedFile.pathname.match(/^uploads\/([a-f0-9]{32})$/)?.[1];
+          if (!id) throw new Error("อัปโหลดไฟล์ไม่สำเร็จ");
+          attachment = { url: `/files/${id}`, name: selectedAttachment.name };
+        } else {
+          const uploadedFile = await api("/api/admin/files", {
+            method: "POST",
+            headers: {
+              "Content-Type": selectedAttachment.type || "application/octet-stream",
+              "X-File-Name": encodeURIComponent(selectedAttachment.name),
+            },
+            body: selectedAttachment,
+          });
+          attachment = uploadedFile.file;
+        }
       }
 
       const imageFile = imageInput.files[0];
       let image = imageField.input.value.trim();
       if (imageFile) {
-        const uploaded = await api("/api/admin/images", {
-          method: "POST",
-          headers: { "Content-Type": imageFile.type },
-          body: imageFile,
-        });
-        image = uploaded.image;
+        if (window.PORTFOLIO_USE_BLOB) {
+          const uploaded = await uploadToVercelBlob(imageFile, "image");
+          const match = uploaded.pathname.match(/^images\/([a-f0-9]{32})\.(avif|gif|jpe?g|png|webp)$/);
+          if (!match) throw new Error("อัปโหลดรูปไม่สำเร็จ");
+          image = `/api/media?kind=image&id=${match[1]}&ext=${match[2]}`;
+        } else {
+          const uploaded = await api("/api/admin/images", {
+            method: "POST",
+            headers: { "Content-Type": imageFile.type },
+            body: imageFile,
+          });
+          image = uploaded.image;
+        }
       }
 
       await api(`/api/admin/projects/${index}`, {

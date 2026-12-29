@@ -1,8 +1,10 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { Readable } = require("node:stream");
 const {
   createHash,
+  createHmac,
   randomBytes,
   timingSafeEqual,
 } = require("node:crypto");
@@ -13,11 +15,13 @@ const sessionDurationMs = 8 * 60 * 60 * 1000;
 const maxJsonBytes = 1024 * 1024;
 const maxImageBytes = 8 * 1024 * 1024;
 const maxFileBytes = 25 * 1024 * 1024;
+const useVercelBlob = Boolean(process.env.VERCEL);
+const projectsBlobPath = "portfolio/projects.json";
+const initialProjects = require("./data/projects.json");
 const configuredPassword = process.env.PORTFOLIO_ADMIN_PASSWORD || "";
 const passwordDigest = configuredPassword.length >= 12
   ? createHash("sha256").update(configuredPassword).digest()
   : null;
-const sessions = new Map();
 const loginAttempts = new Map();
 let projectWriteQueue = Promise.resolve();
 
@@ -29,7 +33,7 @@ const publicFiles = new Map([
   ["/admin", { file: "admin.html", type: "text/html; charset=utf-8" }],
   ["/admin.html", { file: "admin.html", type: "text/html; charset=utf-8" }],
   ["/admin.css", { file: "admin.css", type: "text/css; charset=utf-8" }],
-  ["/admin.js", { file: "admin.js", type: "text/javascript; charset=utf-8" }],
+  ["/admin.js", { file: "public/admin.js", type: "text/javascript; charset=utf-8" }],
   ["/README.md", { file: "README.md", type: "text/markdown; charset=utf-8" }],
 ]);
 
@@ -128,14 +132,22 @@ function getSessionToken(request) {
   if (!tokenPart) return null;
 
   const token = tokenPart.slice("portfolio_session=".length);
-  if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return null;
-  const expiresAt = sessions.get(token);
-  if (!expiresAt) return null;
-  if (expiresAt <= Date.now()) {
-    sessions.delete(token);
-    return null;
-  }
+  const match = token.match(/^(\d{13})\.([A-Za-z0-9_-]{20,24})\.([A-Za-z0-9_-]{43})$/);
+  if (!match || !passwordDigest) return null;
+  const expiresAt = Number(match[1]);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return null;
+  const payload = `${match[1]}.${match[2]}`;
+  const expected = createHmac("sha256", passwordDigest).update(payload).digest();
+  const provided = Buffer.from(match[3], "base64url");
+  if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return null;
   return token;
+}
+
+function createSessionToken() {
+  const expiresAt = String(Date.now() + sessionDurationMs);
+  const payload = `${expiresAt}.${randomBytes(16).toString("base64url")}`;
+  const signature = createHmac("sha256", passwordDigest).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
 }
 
 function sameOriginRequest(request) {
@@ -206,6 +218,9 @@ function validImageSource(value) {
   }
   const trimmed = value.trim();
   if (!trimmed) return "";
+  if (/^\/api\/media\?kind=image&id=[a-f0-9]{32}&ext=(avif|gif|jpe?g|png|webp)$/i.test(trimmed)) {
+    return trimmed;
+  }
   if (/^\/images\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(avif|gif|jpe?g|png|webp)$/i.test(trimmed)) {
     return trimmed;
   }
@@ -291,6 +306,15 @@ function normalizeProject(input) {
 }
 
 async function readProjects() {
+  if (useVercelBlob) {
+    const { get } = await import("@vercel/blob");
+    const blob = await get(projectsBlobPath, { access: "private", useCache: false });
+    if (!blob) return JSON.parse(JSON.stringify(initialProjects));
+    const projects = JSON.parse(await new Response(blob.stream).text());
+    if (!Array.isArray(projects)) throw new Error("Stored portfolio data must contain an array");
+    return projects;
+  }
+
   const file = await fs.promises.readFile(path.join(root, "data", "projects.json"), "utf8");
   const projects = JSON.parse(file);
   if (!Array.isArray(projects)) throw new Error("data/projects.json must contain an array");
@@ -298,6 +322,17 @@ async function readProjects() {
 }
 
 async function writeProjects(projects) {
+  if (useVercelBlob) {
+    const { put } = await import("@vercel/blob");
+    await put(projectsBlobPath, JSON.stringify(projects, null, 2), {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json",
+    });
+    return;
+  }
+
   const directory = path.join(root, "data");
   const temporaryPath = path.join(directory, `projects-${randomBytes(8).toString("hex")}.tmp`);
   try {
@@ -369,28 +404,52 @@ async function serveImage(pathname, request, response) {
   return true;
 }
 
-async function serveAttachment(pathname, request, response) {
-  const match = pathname.match(/^\/files\/([a-f0-9]{32})$/);
-  if (!match) return false;
-  const fileUrl = `/files/${match[1]}`;
+function sendBlobStream(response, stream, headers, isHeadRequest) {
+  response.writeHead(200, {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    ...headers,
+  });
+  if (isHeadRequest) {
+    response.end();
+    return;
+  }
+  Readable.fromWeb(stream)
+    .on("error", (error) => response.destroy(error))
+    .pipe(response);
+}
+
+async function serveAttachmentId(id, request, response) {
+  const fileUrl = `/files/${id}`;
   const projects = await readProjects();
   const project = projects.find((entry) => entry.file?.url === fileUrl);
   if (!project) {
     send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
-    return true;
+    return;
+  }
+
+  const safeFilename = encodeURIComponent(project.file.name).replace(
+    /[!'()*]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  const headers = {
+    "Content-Type": "application/octet-stream",
+    "Content-Disposition": `attachment; filename="download"; filename*=UTF-8''${safeFilename}`,
+    "Cache-Control": "private, no-store",
+  };
+
+  if (useVercelBlob) {
+    const { get } = await import("@vercel/blob");
+    const blob = await get(`uploads/${id}`, { access: "private", useCache: false });
+    if (blob) {
+      sendBlobStream(response, blob.stream, headers, request.method === "HEAD");
+      return;
+    }
   }
 
   try {
-    const data = await fs.promises.readFile(path.join(root, "uploads", match[1]));
-    const safeFilename = encodeURIComponent(project.file.name).replace(
-      /[!'()*]/g,
-      (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
-    );
-    send(response, 200, request.method === "HEAD" ? undefined : data, {
-      "Content-Type": "application/octet-stream",
-      "Content-Disposition": `attachment; filename="download"; filename*=UTF-8''${safeFilename}`,
-      "Cache-Control": "private, no-store",
-    });
+    const data = await fs.promises.readFile(path.join(root, "uploads", id));
+    send(response, 200, request.method === "HEAD" ? undefined : data, headers);
   } catch (error) {
     if (error.code === "ENOENT") {
       send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
@@ -398,6 +457,53 @@ async function serveAttachment(pathname, request, response) {
       throw error;
     }
   }
+}
+
+async function serveAttachment(pathname, request, response) {
+  const match = pathname.match(/^\/files\/([a-f0-9]{32})$/);
+  if (!match) return false;
+  await serveAttachmentId(match[1], request, response);
+  return true;
+}
+
+async function serveVercelMedia(url, request, response) {
+  const kind = url.searchParams.get("kind");
+  const id = url.searchParams.get("id") || "";
+  if (!/^[a-f0-9]{32}$/.test(id)) {
+    send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
+    return true;
+  }
+
+  if (kind === "file") {
+    await serveAttachmentId(id, request, response);
+    return true;
+  }
+
+  if (kind !== "image") return false;
+  const extension = (url.searchParams.get("ext") || "").toLowerCase();
+  const contentType = imageTypes.get(`.${extension}`);
+  if (!contentType) {
+    send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
+    return true;
+  }
+
+  const imageUrl = `/api/media?kind=image&id=${id}&ext=${extension}`;
+  const projects = await readProjects();
+  if (!projects.some((project) => project.image === imageUrl)) {
+    send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
+    return true;
+  }
+
+  const { get } = await import("@vercel/blob");
+  const blob = await get(`images/${id}.${extension}`, { access: "private", useCache: false });
+  if (!blob) {
+    send(response, 404, "Not Found", { "Content-Type": "text/plain; charset=utf-8" });
+    return true;
+  }
+  sendBlobStream(response, blob.stream, {
+    "Content-Type": contentType,
+    "Cache-Control": "public, max-age=3600",
+  }, request.method === "HEAD");
   return true;
 }
 
@@ -420,7 +526,59 @@ async function serveStatic(pathname, request, response) {
   return true;
 }
 
+async function handleBlobUpload(request, response) {
+  const body = await readJson(request);
+  const { handleUpload } = await import("@vercel/blob/client");
+  const result = await handleUpload({
+    body,
+    request,
+    onBeforeGenerateToken: async (pathname, clientPayload) => {
+      if (!sameOriginRequest(request) || !passwordDigest || !getSessionToken(request)) {
+        throw fail(401, "กรุณาเข้าสู่ระบบก่อน");
+      }
+      if (typeof clientPayload !== "string" || clientPayload.length > 1200) {
+        throw fail(400, "ข้อมูลอัปโหลดไม่ถูกต้อง");
+      }
+
+      let metadata;
+      try {
+        metadata = JSON.parse(clientPayload);
+      } catch {
+        throw fail(400, "ข้อมูลอัปโหลดไม่ถูกต้อง");
+      }
+
+      if (metadata?.kind === "image") {
+        const match = pathname.match(/^images\/([a-f0-9]{32})\.(avif|gif|jpe?g|png|webp)$/);
+        const imageType = match && uploadTypes.get(`image/${match[2] === "jpg" ? "jpeg" : match[2]}`);
+        if (!match || !imageType) throw fail(400, "ตำแหน่งอัปโหลดรูปไม่ถูกต้อง");
+        return {
+          addRandomSuffix: false,
+          allowedContentTypes: [...uploadTypes.keys()],
+          maximumSizeInBytes: maxImageBytes,
+        };
+      }
+
+      if (metadata?.kind === "file" && /^uploads\/[a-f0-9]{32}$/.test(pathname)) {
+        sanitizeDownloadName(metadata.name);
+        return {
+          addRandomSuffix: false,
+          maximumSizeInBytes: maxFileBytes,
+          tokenPayload: JSON.stringify({ kind: "file" }),
+        };
+      }
+
+      throw fail(400, "ประเภทอัปโหลดไม่ถูกต้อง");
+    },
+  });
+  sendJson(response, 200, result);
+}
+
 async function handleAdminApi(request, response, pathname) {
+  if (request.method === "POST" && pathname === "/api/admin/blob-upload") {
+    await handleBlobUpload(request, response);
+    return;
+  }
+
   if (request.method === "GET" && pathname === "/api/admin/session") {
     const token = getSessionToken(request);
     sendJson(response, 200, {
@@ -461,8 +619,7 @@ async function handleAdminApi(request, response, pathname) {
     }
 
     loginAttempts.delete(ip);
-    const token = randomBytes(32).toString("base64url");
-    sessions.set(token, Date.now() + sessionDurationMs);
+    const token = createSessionToken();
     sendJson(response, 200, { authenticated: true }, {
       "Set-Cookie": sessionCookie(token, Math.floor(sessionDurationMs / 1000)),
     });
@@ -470,8 +627,6 @@ async function handleAdminApi(request, response, pathname) {
   }
 
   if (request.method === "POST" && pathname === "/api/admin/logout") {
-    const token = getSessionToken(request);
-    if (token) sessions.delete(token);
     sendJson(response, 200, { authenticated: false }, {
       "Set-Cookie": sessionCookie("", 0),
     });
@@ -480,6 +635,11 @@ async function handleAdminApi(request, response, pathname) {
 
   if (!passwordDigest || !getSessionToken(request)) {
     sendJson(response, 401, { error: "กรุณาเข้าสู่ระบบก่อน" });
+    return;
+  }
+
+  if (useVercelBlob && ["/api/admin/images", "/api/admin/files"].includes(pathname)) {
+    sendJson(response, 400, { error: "กรุณาอัปโหลดไฟล์ผ่านหน้าแอดมินเวอร์ชันล่าสุด" });
     return;
   }
 
@@ -590,6 +750,7 @@ async function handleRequest(request, response) {
   const pathname = url.pathname;
 
   if (request.method === "GET" || request.method === "HEAD") {
+    if (pathname === "/api/media" && await serveVercelMedia(url, request, response)) return;
     if (pathname === "/api/projects") {
       const projects = await readProjects();
       sendJson(response, 200, projects, { "Cache-Control": "no-cache" });
@@ -613,7 +774,7 @@ async function handleRequest(request, response) {
   send(response, 405, "Method Not Allowed", { Allow: "GET, HEAD" });
 }
 
-const server = http.createServer((request, response) => {
+function requestHandler(request, response) {
   handleRequest(request, response).catch((error) => {
     if (response.headersSent) {
       console.error("Request failed after headers were sent:", error);
@@ -629,8 +790,12 @@ const server = http.createServer((request, response) => {
       send(response, status, message, { "Content-Type": "text/plain; charset=utf-8" });
     }
   });
-});
+}
 
-server.listen(port, () => {
-  console.log(`Portfolio is running at http://localhost:${port}`);
-});
+module.exports = requestHandler;
+
+if (require.main === module) {
+  http.createServer(requestHandler).listen(port, () => {
+    console.log(`Portfolio is running at http://localhost:${port}`);
+  });
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/files/:id",
+      "destination": "/api/media?kind=file&id=:id"
+    }
+  ],
+  "functions": {
+    "api/**/*.js": {
+      "includeFiles": "uploads/**"
+    }
+  }
+}

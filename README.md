@@ -29,5 +29,26 @@ site; executable file types are blocked. Changes are saved to
 The public portfolio is read-only. Admin changes require the password and a
 same-origin session. For an internet-facing deployment, use HTTPS and configure
 `PORTFOLIO_ADMIN_PASSWORD` as a private environment secret (never commit it).
+
+## Deploy to Vercel
+
+Import `https://github.com/please039/my-portfolio` as the Vercel project. Use
+the `Other` framework preset, `npm run build:vercel` as the build command, and
+`public` as the output directory.
+
+If Vercel still reports that `please039/portfolio-website` cannot be found,
+reconnect the project in **Settings → Git** to `please039/my-portfolio`, or
+import `my-portfolio` as a new Vercel project.
+
+Create a **private** Vercel Blob store and connect it to the project. Make sure
+`BLOB_READ_WRITE_TOKEN` is available to the project for browser uploads. In the
+Vercel project settings, add `PORTFOLIO_ADMIN_PASSWORD` as an environment
+variable (use a strong password and do not commit it). Deploy after saving the
+environment variables.
+
+The first deployment seeds the portfolio from `data/projects.json`. Admin
+changes and new uploads are then stored in Blob, so they persist between
+serverless function invocations.
+
 # my-portfolio
 # portfolio
