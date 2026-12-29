@@ -1,0 +1,172 @@
+[
+  {
+    "name": "Freshmen Orientation Staff",
+    "image": "/images/7749b83af810632d7516aeb7adc82f08.jpg",
+    "url": "",
+    "visual": "editorial",
+    "color": "#382c36",
+    "accent": "#e6b5b1",
+    "file": null
+  },
+  {
+    "name": "Project Database Netflix",
+    "image": "/images/d6b4fe325f4e75997ebf7631477f2afa.png",
+    "url": "https://www.youtube.com/watch?v=0zTAPAjDrEA&t=151s",
+    "visual": "still-life",
+    "color": "#30382e",
+    "accent": "#d2c68d",
+    "file": null
+  },
+  {
+    "name": "Amazon Sale case Data Analysis",
+    "image": "/images/dcd8a6c6faa672baa0ac7d899d9acab8.png",
+    "url": "",
+    "visual": "landscape",
+    "color": "#2d3440",
+    "accent": "#a7bfd5",
+    "file": {
+      "url": "/files/58e11fa121f46f19b6ee11fcca5feec5",
+      "name": "AMAZON SALES DATASET-3.pdf"
+    }
+  },
+  {
+    "name": "Coding Amazon  Sale case",
+    "image": "/images/e4e2a612e45cf6b80941573ce6901507.png",
+    "url": "https://colab.research.google.com/drive/1outkHKaKCXFYglwD9ThUQWj8p0ukD9fY?usp=sharing",
+    "visual": "poster",
+    "color": "#3b302b",
+    "accent": "#e2a982",
+    "file": null
+  },
+  {
+    "name": "Certificates Business Analysis",
+    "type": "certificate",
+    "image": "/images/a0df9dd8e0c1bdd93839fe226dabbe62.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": {
+      "url": "/files/1963e71e335049bb5e9472d4286f0151",
+      "name": "certificates-503507f8-cbd1-4e7f-9cdd-89d1fe87457f.pdf"
+    }
+  },
+  {
+    "name": "Certficates html & css",
+    "type": "certificate",
+    "image": "/images/a63f8822d6ace9732e53bfbf117dcd80.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": {
+      "url": "/files/e2bce75b7aa49015a65c44bb57627202",
+      "name": "dga-1b7b90e1-e299-41bd-a23d-8dbf3ff08757.pdf"
+    }
+  },
+  {
+    "name": "เซียนตัดเซียน Video Editor",
+    "image": "/images/5649892a9cfb036d0fbd5d62051ac9b0.png",
+    "url": "https://youtu.be/eFqJtWTtrjc?si=vXGkoLkpKOyrjQZa",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Figma inthewoods Project",
+    "image": "/images/7411fcf23bed434f7e073d216dd54553.png",
+    "url": "https://www.figma.com/design/v09XpWo8eMhL56P5l1mZSf/Final-project?node-id=51-645&t=v8Jceg7G7Qc9IdVw-1",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Figma Wed design",
+    "image": "/images/887b7ec663cf6cde408729790f00b5e8.png",
+    "url": "https://www.figma.com/design/MCZyQqzQ84HRAF5hAKFp0l/web-design?node-id=0-1&t=mQt5wV3cLWVTmK9g-1",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Concert GO Application (swift Coding)",
+    "image": "/images/0fa59c16faffb0c2a5eaf62ae05fe94b.png",
+    "url": "https://github.com/plesze/The-concert-free-final",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Fric fanmade (Web Coding)",
+    "image": "/images/b524f56ef2160b2ad00e3d991f39bf92.png",
+    "url": "https://github.com/please039/friccccc",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "inthewoods (Web Coding)",
+    "image": "/images/a45081a64e2e6abe5e5610a7d86c2c81.png",
+    "url": "https://github.com/please039/inthewoods",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Certificates Analysis Thinking และ Critical Thinking",
+    "type": "certificate",
+    "image": "/images/5a8c6c9b000adf3662d92b716c3ee6d7.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Certificates  Complex Problem Solving",
+    "type": "certificate",
+    "image": "/images/71d452536b8f4eb7d2d58f0d76a4116b.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "University T-shirt Design Competition",
+    "image": "/images/1cf3d6790babca8005ebedb472c3c6e9.png",
+    "url": "https://drive.google.com/drive/folders/1GyTdkIBgdg1_c4oBT1osHRqFRtYEBt3d?usp=sharing",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  },
+  {
+    "name": "Vlan Project",
+    "image": "/images/cf5ed47c542edfbcc2ea72e02bd33630.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": {
+      "url": "/files/9983a7e38f46eb630a441c95df213215",
+      "name": "vlan project IT_compressed.pdf"
+    }
+  },
+  {
+    "name": "Certificates SQL Command",
+    "type": "certificate",
+    "image": "/images/b1ab211288cd5b546f7d01975920468a.png",
+    "url": "",
+    "visual": "abstract",
+    "color": "#292521",
+    "accent": "#d7b6ff",
+    "file": null
+  }
+]

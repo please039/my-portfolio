@@ -1,0 +1,9 @@
+{
+  "name": "minimal-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal dark portfolio website",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

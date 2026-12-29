@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#11100f" />
+    <title>จัดการผลงาน — Varagorn Lapachai</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/admin.css" />
+    <script src="/admin.js" defer></script>
+  </head>
+  <body>
+    <main class="admin-shell">
+      <header class="admin-header">
+        <a class="brand" href="/">VL <span>/</span> PORTFOLIO</a>
+        <a class="public-link" href="/">กลับไปหน้าเว็บ ↗</a>
+      </header>
+
+      <section class="login-panel panel" id="login-panel" hidden>
+        <p class="eyebrow">OWNER ACCESS</p>
+        <h1>เข้าสู่ระบบ</h1>
+        <p class="panel-copy">ลงชื่อเข้าใช้เพื่อจัดการผลงานของคุณ</p>
+        <form id="login-form">
+          <label for="password">รหัสผ่าน</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <button class="button button-primary" type="submit">เข้าสู่ระบบ</button>
+        </form>
+        <p class="notice" id="login-notice" role="status" aria-live="polite"></p>
+        <p class="setup-help" id="setup-help" hidden>
+          ยังไม่ได้ตั้งรหัสผ่านผู้ดูแล ตั้งค่า <code>PORTFOLIO_ADMIN_PASSWORD</code>
+          อย่างน้อย 12 ตัวอักษร แล้วเริ่มเซิร์ฟเวอร์ใหม่ ดูวิธีตั้งค่าใน
+          <a href="/README.md">คู่มือโปรเจกต์</a>
+        </p>
+      </section>
+
+      <section class="projects-panel" id="projects-panel" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">OWNER ACCESS</p>
+            <h1>จัดการผลงานและ Certificates</h1>
+          </div>
+          <button class="button button-quiet" id="logout-button" type="button">ออกจากระบบ</button>
+        </div>
+
+        <div class="toolbar">
+          <p>เพิ่มรายการ แล้วเลือกประเภทผลงานหรือ Certificates ได้ที่นี่</p>
+          <button class="button button-primary" id="add-project" type="button">+ เพิ่มรายการ</button>
+        </div>
+        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+        <div class="project-list" id="project-list"></div>
+      </section>
+    </main>
+  </body>
+</html>
