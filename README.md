@@ -30,3 +30,4 @@ The public portfolio is read-only. Admin changes require the password and a
 same-origin session. For an internet-facing deployment, use HTTPS and configure
 `PORTFOLIO_ADMIN_PASSWORD` as a private environment secret (never commit it).
 # my-portfolio
+# portfolio
